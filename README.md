@@ -486,3 +486,14 @@ observations/results, so lessons remain discoverable across subsystems.
 The Lab also has a dedicated **Lab** panel in the local web UI sidebar. It
 shows mission status, the ranked improvement queue, specialist reports,
 capability proposals, simulations and recent shared experiment outcomes.
+
+
+### Provider credentials
+
+Open **API keys & model** in the sidebar to configure Gemini, OpenAI or
+Anthropic. Choose the provider and model ID, paste the key, and save. The key
+is stored in the local gitignored `.env` file with owner-only file permissions;
+the status API never returns the credential. Use **Test connection** to make
+an explicit provider request. Gemini authentication is sent in the
+`x-goog-api-key` header rather than the URL. This settings page is intended
+for the localhost-only instance; do not expose it to a LAN or public network.

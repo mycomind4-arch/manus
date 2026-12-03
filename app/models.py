@@ -29,7 +29,8 @@ def get(conversation_id: str | None) -> str:
         return cfg.model
     _ensure()
     row = db.query_one("SELECT model FROM conversation_models WHERE conversation_id = ?", (conversation_id,))
-    return row["model"] if row else cfg.model
+    # A provider change may make a previous conversation override invalid.
+    return row["model"] if row and row["model"] in options() else cfg.model
 
 
 def set_model(conversation_id: str, model: str) -> str:

@@ -340,6 +340,7 @@ function openPane(pane) {
     timeline: renderTimeline,
     knowledge: renderKnowledge,
     lab: renderLab,
+    provider: renderProvider,
     admin: renderAdmin,
   }[pane];
   if (render) render(body);
@@ -614,6 +615,116 @@ async function renderLab(body) {
     card.appendChild(el('small', '', `${lesson.outcome || lesson.status || lesson.category || 'recorded'} · ${lesson.created_at || ''}`));
     return card;
   });
+}
+
+async function renderProvider(body) {
+  const status = await api('/api/settings/provider');
+  body.appendChild(el('h2', 'lab-title', 'API keys & model'));
+  body.appendChild(el('p', 'muted', 'Connect a model provider. Credentials are stored locally in the gitignored .env file and are never returned to the browser.'));
+  const form = el('div', 'provider-form');
+
+  const providerLabel = el('label', 'provider-label', 'Provider');
+  const provider = el('select', 'provider-control');
+  for (const [value, label] of [['gemini', 'Google Gemini'], ['openai', 'OpenAI'], ['anthropic', 'Anthropic']]) {
+    const option = el('option', '', label);
+    option.value = value;
+    provider.appendChild(option);
+  }
+  provider.value = status.provider;
+  providerLabel.appendChild(provider);
+
+  const modelLabel = el('label', 'provider-label', 'Model ID');
+  const model = el('input', 'provider-control');
+  model.value = status.model || '';
+  model.placeholder = 'gemini-2.5-flash';
+  model.autocomplete = 'off';
+  modelLabel.appendChild(model);
+
+  const keyLabel = el('label', 'provider-label', 'API key');
+  const secret = el('input', 'provider-control');
+  secret.type = 'password';
+  secret.placeholder = status.configured[provider.value] ? 'Saved key — leave blank to keep it' : 'Paste your API key here';
+  secret.autocomplete = 'new-password';
+  secret.spellcheck = false;
+  keyLabel.appendChild(secret);
+
+  const note = el('p', 'muted provider-note', 'The key is written to this Mac only. It is not displayed again, added to chat history, or committed to Git.');
+  const stateLine = el('div', 'provider-state', '');
+  const updateState = (data) => {
+    stateLine.textContent = data.configured[data.provider]
+      ? `${data.provider} key saved · ${data.mock ? 'model is still in mock mode' : 'real model enabled'}`
+      : `No ${data.provider} key saved · chat remains in mock mode`;
+  };
+  updateState(status);
+
+  provider.onchange = () => {
+    const defaults = { gemini: 'gemini-2.5-flash', openai: 'gpt-4o-mini', anthropic: 'claude-3-5-haiku-latest' };
+    model.value = defaults[provider.value];
+    secret.value = '';
+    secret.placeholder = status.configured[provider.value] ? 'Saved key — leave blank to keep it' : 'Paste your API key here';
+  };
+
+  const actions = el('div', 'row provider-actions');
+  const save = el('button', '', 'Save settings');
+  const test = el('button', '', 'Test connection');
+  const clear = el('button', 'provider-clear', 'Clear this provider key');
+  const result = el('div', 'provider-result', '');
+  save.onclick = async () => {
+    save.disabled = true;
+    result.textContent = 'Saving locally…';
+    try {
+      const payload = { provider: provider.value, model: model.value.trim() };
+      if (secret.value.trim()) payload.api_key = secret.value.trim();
+      const saved = await api('/api/settings/provider', { method: 'POST', body: payload });
+      secret.value = '';
+      status.provider = saved.provider;
+      status.configured = saved.configured;
+      status.mock = saved.mock;
+      updateState(saved);
+      result.textContent = saved.mock
+        ? 'Settings saved, but no key is configured for this provider yet.'
+        : 'Saved. The selected provider is now active.';
+      await loadHealth();
+    } catch (error) {
+      result.textContent = `Could not save: ${error.message || error}`;
+    } finally {
+      save.disabled = false;
+    }
+  };
+  test.onclick = async () => {
+    test.disabled = true;
+    result.textContent = 'Testing provider connection…';
+    try {
+      const checked = await api('/api/settings/provider/test', { method: 'POST', body: {} });
+      result.textContent = `Connection successful · ${checked.provider} · ${checked.model} · ${checked.reply || 'Provider responded'}`;
+    } catch (error) {
+      result.textContent = `Connection test failed: ${error.message || error}`;
+    } finally {
+      test.disabled = false;
+    }
+  };
+  clear.onclick = async () => {
+    if (!confirm(`Remove the saved ${provider.value} API key from this Mac?`)) return;
+    clear.disabled = true;
+    try {
+      const saved = await api('/api/settings/provider', {
+        method: 'POST', body: { provider: provider.value, model: model.value.trim(), clear_key: true },
+      });
+      status.configured = saved.configured;
+      status.mock = saved.mock;
+      secret.value = '';
+      updateState(saved);
+      result.textContent = 'Provider key cleared from the local .env file.';
+      await loadHealth();
+    } catch (error) {
+      result.textContent = `Could not clear key: ${error.message || error}`;
+    } finally {
+      clear.disabled = false;
+    }
+  };
+  actions.append(save, test, clear);
+  form.append(providerLabel, modelLabel, keyLabel, note, stateLine, actions, result);
+  body.appendChild(form);
 }
 
 async function renderAdmin(body) {

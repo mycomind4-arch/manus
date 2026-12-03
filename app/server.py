@@ -18,10 +18,12 @@ from . import (
     hooks,
     jobs,
     knowledge,
+    llm,
     mcp,
     memory,
     models,
     permissions,
+    provider_settings,
     routes_extra,
     sandbox,
     schedules,
@@ -87,6 +89,53 @@ def _startup() -> None:
     telegram.start()
     MCP_STATS = mcp.start()
     db.audit("server.start", f"mode={cfg.mode} tools={len(tools.TOOLS)}")
+
+
+# -------------------------------------------------------- provider settings
+
+def _require_same_origin(request: Request) -> None:
+    origin = request.headers.get("origin")
+    if origin:
+        expected = f"{request.url.scheme}://{request.headers.get('host', '')}"
+        if origin.rstrip("/") != expected.rstrip("/"):
+            raise HTTPException(status_code=403, detail="cross-origin settings changes are not allowed")
+
+
+@app.get("/api/settings/provider")
+def provider_status() -> dict:
+    return provider_settings.status()
+
+
+@app.post("/api/settings/provider")
+def save_provider(payload: dict, request: Request) -> dict:
+    _require_same_origin(request)
+    try:
+        result = provider_settings.save(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    db.audit("provider.settings_updated", f"provider={result['provider']} model={result['model']}")
+    return result
+
+
+@app.post("/api/settings/provider/test")
+def test_provider(request: Request) -> dict:
+    _require_same_origin(request)
+    if cfg.mock:
+        raise HTTPException(status_code=400, detail="Save a valid provider API key before testing.")
+    try:
+        text, _, usage = llm.complete(
+            [{"role": "user", "content": "Reply with exactly: connection successful"}],
+            [], on_token=None, model=cfg.model,
+        )
+        db.audit("provider.connection_tested", f"provider={cfg.provider} model={cfg.model}")
+        return {"ok": True, "provider": cfg.provider, "model": cfg.model,
+                "reply": (text or "").strip()[:240], "usage": usage}
+    except Exception as exc:  # noqa: BLE001 - returned without credentials
+        detail = str(exc)
+        for secret in (cfg.api_key, cfg.anthropic_key, cfg.gemini_key):
+            if secret:
+                detail = detail.replace(secret, "[redacted]")
+        raise HTTPException(status_code=502, detail=detail[:500]) from None
 
 
 # ---------------------------------------------------------------------- health

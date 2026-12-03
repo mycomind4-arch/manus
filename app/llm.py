@@ -380,11 +380,9 @@ def _gemini(messages, tools, on_token, model=None):
     stream = cfg.stream
     method = "streamGenerateContent?alt=sse" if stream else "generateContent"
     url = f"{cfg.gemini_base}/v1beta/models/{name}:{method}"
-    if "?" in url:
-        url += f"&key={cfg.gemini_key}"
-    else:
-        url += f"?key={cfg.gemini_key}"
-    resp = _post(url, {"Content-Type": "application/json"}, _gemini_body(messages, tools, name), stream=stream)
+    # Keep credentials out of request URLs, logs and exception messages.
+    headers = {"Content-Type": "application/json", "x-goog-api-key": cfg.gemini_key}
+    resp = _post(url, headers, _gemini_body(messages, tools, name), stream=stream)
 
     text_parts: list[str] = []
     calls: list[dict] = []

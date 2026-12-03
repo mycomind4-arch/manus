@@ -155,3 +155,15 @@ code { background: rgba(127,127,127,.15); padding: 1px 5px; border-radius: 4px; 
   .work.open .chatwrap { display: none; }
   .panel { border-left: 0; }
 }
+
+
+/* Local API provider settings */
+.provider-form { display: grid; gap: 12px; max-width: 560px; }
+.provider-label { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+.provider-control { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); padding: 10px; font: inherit; }
+.provider-note { margin: 0; font-size: 11px; line-height: 1.5; }
+.provider-state { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font-size: 12px; }
+.provider-actions { flex-wrap: wrap; gap: 7px; }
+.provider-actions button { font-size: 11px; }
+.provider-actions .provider-clear { border-color: var(--line); color: var(--muted); background: transparent; }
+.provider-result { min-height: 20px; font-size: 12px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
