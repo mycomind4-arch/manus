@@ -18,6 +18,7 @@ const state = {
   pending: null,
   pane: 'files',
   previewSlug: null,
+  labMissionId: '',
 };
 
 /* ------------------------------------------------------------------- api */
@@ -338,6 +339,7 @@ function openPane(pane) {
     preview: renderPreview,
     timeline: renderTimeline,
     knowledge: renderKnowledge,
+    lab: renderLab,
     admin: renderAdmin,
   }[pane];
   if (render) render(body);
@@ -485,6 +487,133 @@ async function renderKnowledge(body) {
   for (const doc of data.documents) {
     body.appendChild(el('div', 'card', `${doc.title} — ${doc.chars} chars`));
   }
+}
+
+async function renderLab(body) {
+  const all = await api('/api/lab/dashboard?limit=100');
+  const data = state.labMissionId
+    ? await api(`/api/lab/dashboard?mission_id=${encodeURIComponent(state.labMissionId)}&limit=100`)
+    : all;
+
+  body.appendChild(el('h2', 'lab-title', 'Research & Engineering Lab'));
+  body.appendChild(el('p', 'muted', 'Persistent missions, specialist reviews, prioritized improvements and safe virtual simulations.'));
+
+  const controls = el('div', 'row lab-controls');
+  const select = el('select');
+  const every = el('option', '', 'All missions');
+  every.value = '';
+  select.appendChild(every);
+  for (const mission of all.missions || []) {
+    const option = el('option', '', mission.title);
+    option.value = mission.id;
+    select.appendChild(option);
+  }
+  select.value = state.labMissionId;
+  select.onchange = () => { state.labMissionId = select.value; openPane('lab'); };
+  const refresh = el('button', '', 'Refresh');
+  refresh.onclick = () => openPane('lab');
+  const newMission = el('button', '', '+ Mission');
+  newMission.onclick = () => {
+    $('input').value = 'Create a persistent Research and Engineering Lab mission for: ';
+    $('input').focus();
+  };
+  controls.append(select, refresh, newMission);
+  body.appendChild(controls);
+
+  const metrics = el('div', 'lab-metrics');
+  const counts = [
+    ['Missions', (data.missions || []).length],
+    ['Open improvements', (data.prioritized_work || []).length],
+    ['Specialist reviews', (data.specialist_reviews || []).length],
+    ['Simulations', (data.simulations || []).length],
+    ['Capability proposals', (data.capability_pipeline || []).length],
+  ];
+  for (const [label, value] of counts) {
+    const metric = el('div', 'lab-metric');
+    metric.append(el('b', '', String(value)), el('small', '', label));
+    metrics.appendChild(metric);
+  }
+  body.appendChild(metrics);
+
+  function section(title, rows, empty, renderRow) {
+    body.appendChild(el('h3', 'lab-section-title', title));
+    if (!rows || !rows.length) {
+      body.appendChild(el('p', 'muted', empty));
+      return;
+    }
+    const list = el('div', 'list');
+    for (const row of rows) list.appendChild(renderRow(row));
+    body.appendChild(list);
+  }
+
+  section('Persistent missions', data.missions, 'No missions yet. Ask the agent to create one.', (mission) => {
+    const card = el('div', 'card lab-card');
+    const heading = el('div', 'lab-card-head');
+    heading.append(el('b', '', mission.title), el('span', 'lab-status', mission.status || 'active'));
+    card.append(heading);
+    card.appendChild(el('p', '', mission.goal || ''));
+    card.appendChild(el('small', '', `Priority ${mission.priority || 3} · ${mission.open_items ?? 0} open work items`));
+    const act = el('button', '', 'Convene 4 specialists');
+    act.onclick = () => {
+      $('input').value = `For Lab mission ${mission.id}, convene the research, engineering, testing and security specialists. Save their findings and update the improvement queue based on evidence.`;
+      $('input').focus();
+    };
+    card.appendChild(act);
+    return card;
+  });
+
+  section('Prioritized improvement queue', data.prioritized_work, 'No queued work. Add an improvement through the agent.', (item) => {
+    const card = el('div', 'card lab-card');
+    const heading = el('div', 'lab-card-head');
+    heading.append(el('b', '', item.title), el('span', 'lab-score', `Score ${item.usefulness_score}`));
+    card.append(heading);
+    card.appendChild(el('p', '', item.problem || ''));
+    card.appendChild(el('small', '', `Impact ${item.impact}/5 · Frequency ${item.frequency}/5 · Confidence ${item.confidence}/5 · Effort ${item.effort}/5 · Risk ${item.risk}/5`));
+    if (item.evidence) card.appendChild(el('small', 'lab-evidence', `Evidence: ${item.evidence}`));
+    return card;
+  });
+
+  section('Specialist reviews', data.specialist_reviews, 'No specialist reports yet. Select a mission and convene the panel.', (review) => {
+    const card = el('div', 'card lab-card');
+    const heading = el('div', 'lab-card-head');
+    heading.append(el('b', '', review.specialist || review.role), el('span', 'lab-status', review.status || 'saved'));
+    card.append(heading);
+    card.appendChild(el('p', '', (review.report || '').slice(0, 900)));
+    card.appendChild(el('small', '', review.created_at || ''));
+    return card;
+  });
+
+  section('Capability development pipeline', data.capability_pipeline, 'No capability proposals yet.', (proposal) => {
+    const card = el('div', 'card lab-card');
+    const heading = el('div', 'lab-card-head');
+    heading.append(el('b', '', proposal.name), el('span', 'lab-status', proposal.status || 'proposed'));
+    card.append(heading);
+    card.appendChild(el('p', '', proposal.problem || proposal.behavior || ''));
+    card.appendChild(el('small', '', proposal.activation || 'Owner review required before activation'));
+    return card;
+  });
+
+  section('Simulations', data.simulations, 'No simulations yet. Ask the agent to create a virtual simulation.', (sim) => {
+    const card = el('div', 'card lab-card');
+    const heading = el('div', 'lab-card-head');
+    heading.append(el('b', '', sim.name), el('span', 'lab-status', sim.status || 'ready'));
+    card.append(heading);
+    card.appendChild(el('p', '', sim.description || ''));
+    card.appendChild(el('small', '', `${Object.keys(sim.virtual_files || {}).length} virtual files · no host access`));
+    return card;
+  });
+
+  const lessons = [...(data.shared_memory || []), ...(data.discovery_experiments || []), ...(data.evolution_outcomes || [])]
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+    .slice(0, 12);
+  section('Shared experiments & lessons', lessons, 'No experiment outcomes saved yet.', (lesson) => {
+    const card = el('div', 'card lab-card');
+    const label = lesson.title || lesson.role || lesson.category || lesson.outcome || 'Lab record';
+    card.appendChild(el('b', '', label));
+    card.appendChild(el('p', '', (lesson.content || lesson.result || lesson.report || lesson.observed_result || '').slice(0, 700)));
+    card.appendChild(el('small', '', `${lesson.outcome || lesson.status || lesson.category || 'recorded'} · ${lesson.created_at || ''}`));
+    return card;
+  });
 }
 
 async function renderAdmin(body) {

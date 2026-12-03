@@ -410,6 +410,18 @@ def tool_list() -> list[dict]:
     return tools.catalogue()
 
 
+@app.get("/api/lab/dashboard")
+def lab_dashboard_api(mission_id: str = "", limit: int = 50) -> dict:
+    result = tools.run("lab_dashboard", {"mission_id": mission_id, "limit": limit}, {})
+    try:
+        data = json.loads(result)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=500, detail=result[:500]) from exc
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=500, detail="Lab dashboard returned an invalid response")
+    return data
+
+
 # --------------------------------------------------------------------- files
 
 @app.get("/api/files")

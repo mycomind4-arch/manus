@@ -482,3 +482,7 @@ ranked work, specialist reviews, simulations, Capability Foundry proposals,
 Discovery Lab experiments and Self-Evolution outcomes. Shared-memory search
 also searches Discovery experiments, specialist reviews and Self-Evolution
 observations/results, so lessons remain discoverable across subsystems.
+
+The Lab also has a dedicated **Lab** panel in the local web UI sidebar. It
+shows mission status, the ranked improvement queue, specialist reports,
+capability proposals, simulations and recent shared experiment outcomes.
