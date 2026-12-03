@@ -109,3 +109,40 @@ def test_lesson_is_saved_in_shared_memory_and_knowledge_base(tmp_path, monkeypat
     memory = json.loads(tools.run("lab_shared_memory_search", {"query": "Bound retries"}, {}))
     assert memory[0]["id"] == lesson["id"]
     assert db.kb_docs()
+
+
+def test_shared_memory_search_includes_discovery_and_evolution_records(tmp_path, monkeypatch):
+    from app import tools
+    setup_lab(tmp_path, monkeypatch)
+    mission = json.loads(tools.run("discovery_create_mission", {
+        "title": "Verify retry behavior", "question": "Do bounded retries recover?"
+    }, {}))
+    hypothesis = json.loads(tools.run("discovery_record_hypothesis", {
+        "mission_id": mission["id"], "claim": "Bounded retries recover transient failures",
+        "falsification_test": "Inject repeated transient errors"
+    }, {}))
+    experiment = json.loads(tools.run("discovery_record_experiment", {
+        "hypothesis_id": hypothesis["id"], "method": "Inject transient failures",
+        "result": "Recovered after two attempts", "outcome": "supports",
+        "evidence": "Fixture log: retry recovered"
+    }, {}))
+    results = json.loads(tools.run("lab_shared_memory_search", {
+        "query": "transient recovered"
+    }, {}))
+    assert any(row["id"] == experiment["id"] for row in results)
+
+
+def test_unified_dashboard_includes_capability_pipeline(tmp_path, monkeypatch):
+    from app import tools
+    setup_lab(tmp_path, monkeypatch)
+    mission = json.loads(tools.run("lab_create_mission", {
+        "title": "Unified status", "goal": "Track all engineering work"
+    }, {}))
+    capability = json.loads(tools.run("capability_propose", {
+        "name": "Structured test runner", "problem": "No repeatable test harness",
+        "behavior": "Run bounded isolated tests", "acceptance_criteria": "Fixtures pass"
+    }, {}))
+    dashboard = json.loads(tools.run("lab_dashboard", {"mission_id": mission["id"]}, {}))
+    assert dashboard["missions"][0]["id"] == mission["id"]
+    assert dashboard["capability_pipeline"][0]["id"] == capability["id"]
+    assert "simulations" in dashboard and "evolution_outcomes" in dashboard

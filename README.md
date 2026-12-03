@@ -475,3 +475,10 @@ The simulator is intentionally a rehearsal tool, not a container or a full
 operating-system emulator. Specialist reports are hypotheses until their
 evidence and tests are independently verified. No automatic installation,
 permission changes, publishing or deployment occurs.
+
+
+The `lab_dashboard` tool provides a unified status view across Lab missions,
+ranked work, specialist reviews, simulations, Capability Foundry proposals,
+Discovery Lab experiments and Self-Evolution outcomes. Shared-memory search
+also searches Discovery experiments, specialist reviews and Self-Evolution
+observations/results, so lessons remain discoverable across subsystems.

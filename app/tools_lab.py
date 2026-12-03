@@ -205,11 +205,18 @@ def lab_run_specialists(mission_id="", work_item_id="", context="", ctx=None):
       {"query": {"type": "string"}, "limit": {"type": "integer"}}, ["query"], risk="low", category="lab")
 def lab_shared_memory_search(query, limit=20, ctx=None):
     terms = [t.lower() for t in query.split() if len(t) > 2]
-    rows = _rows(MEMORY, 200)
+    # A shared view across Lab lessons, Discovery experiments, peer reviews and
+    # Self-Evolution observations/results. These are copied into a search result,
+    # not mutated or moved from their source records.
+    kinds = [MEMORY, "discovery_experiment", "discovery_peer_review",
+             "evolution_observation", "evolution_test_result"]
+    rows = []
+    for kind in kinds:
+        rows.extend(_rows(kind, 200))
     scored = []
     for row in rows:
-        text = (row.get("content", "") + " " + row.get("category", "")).lower()
-        score = sum(text.count(term) for term in terms)
+        searchable = json.dumps(row, ensure_ascii=False, default=str).lower()
+        score = sum(searchable.count(term) for term in terms)
         if score:
             scored.append((score, row))
     scored.sort(key=lambda pair: (pair[0], pair[1].get("created_at", "")), reverse=True)
@@ -348,3 +355,41 @@ def lab_simulation_inspect(simulation_id, ctx=None):
         return f"ERROR: unknown simulation {simulation_id}"
     runs = [r for r in _rows(SIM_RUN, 200) if r.get("simulation_id") == simulation_id]
     return json.dumps({"simulation": sim, "runs": runs[-20:]}, indent=2)
+
+
+@tool("lab_dashboard",
+      "Show one unified Research and Engineering Lab dashboard: missions, prioritized work, specialist reviews, simulations, Capability Foundry proposals, Discovery experiments and Self-Evolution outcomes.",
+      {"mission_id": {"type": "string"}, "limit": {"type": "integer"}},
+      risk="low", category="lab")
+def lab_dashboard(mission_id="", limit=50, ctx=None):
+    missions = _rows(MISSION, limit)
+    if mission_id:
+        missions = [m for m in missions if m.get("id") == mission_id]
+        if not missions:
+            return f"ERROR: unknown Lab mission {mission_id}"
+    ids = {m["id"] for m in missions}
+    work = [w for w in _rows(WORK, 200) if w.get("mission_id") in ids]
+    work.sort(key=lambda r: r.get("usefulness_score", 0), reverse=True)
+    reviews = [r for r in _rows(REVIEW, 200) if r.get("mission_id") in ids]
+    memories = [m for m in _rows(MEMORY, 200) if m.get("mission_id") in ids]
+    simulations = _rows(SIMULATION, limit)
+    capability_proposals = _rows("capability_proposal", limit)
+    discovery_experiments = _rows("discovery_experiment", 200)
+    evolution_results = _rows("evolution_test_result", 200)
+    dashboard = {
+        "missions": missions,
+        "prioritized_work": work[:max(1, min(int(limit), 100))],
+        "specialist_reviews": reviews[-max(1, min(int(limit), 100)):],
+        "shared_memory": memories[-max(1, min(int(limit), 100)):],
+        "simulations": simulations,
+        "capability_pipeline": capability_proposals,
+        "discovery_experiments": discovery_experiments[-max(1, min(int(limit), 100)):],
+        "evolution_outcomes": evolution_results[-max(1, min(int(limit), 100)):],
+        "guardrails": [
+            "specialist agents use read-only tools",
+            "capability staging is inert and requires owner review",
+            "simulations use a virtual filesystem and do not execute code",
+            "no automatic permission changes, installation or deployment",
+        ],
+    }
+    return json.dumps(dashboard, indent=2)
