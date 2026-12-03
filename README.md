@@ -314,8 +314,26 @@ git_publish(project="demo", repo="demo")   # needs GITHUB_TOKEN
 deploy_app(project="demo", target="netlify")  # needs NETLIFY_TOKEN
 ```
 
-Templates: `vite-react`, `next`, `fastapi`, `static`. Node has to be installed
-for the JavaScript ones; the tool says so instead of pretending.
+Templates:
+
+| Template | What you get |
+| --- | --- |
+| `vite-react` | Professional responsive landing app: header with mobile menu, hero, metrics, features, testimonials, pricing, FAQ, contact form, footer. Components in `src/components/`, all copy in `src/content.js`. |
+| `static` (alias `website`) | Professional multi-page site, no build step: home, about, contact, privacy, 404, plus `robots.txt`, `sitemap.xml`, favicon, OpenGraph meta and a validated contact form. |
+| `vite-react-minimal`, `static-minimal` | The old bare starters, for a blank canvas. |
+| `next`, `fastapi` | Unchanged. |
+
+Both professional templates share one design system (`app/site_templates/design.py`):
+light and dark mode, WCAG-checked contrast, keyboard focus rings, a skip link,
+`prefers-reduced-motion`, and no external fonts or CDNs, so they render offline.
+`scaffold_app` takes `title` and `tagline`; edit the generated copy with the user's
+real brand before building. Node has to be installed for the JavaScript ones; the
+tool says so instead of pretending.
+
+`tests/test_professional_templates.py` verifies them in three tiers: structure
+(always), a real `npm install` + `vite build` (when npm exists), and a real Chromium
+render checking console errors, failed requests, mobile overflow, the menu, forms and
+the FAQ (skipped when Chromium cannot launch).
 
 ## Admin and security
 

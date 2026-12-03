@@ -147,13 +147,19 @@ def research_tool(question: str, queries: list | None = None, max_pages: int = 6
 # ---------------------------------------------------------------- app builder
 
 @tool("scaffold_app",
-      "Create a new project from a template: vite-react, next, fastapi or static.",
+      "Create a new project from a template. 'vite-react' builds a professional responsive React landing "
+      "site (header, hero, features, testimonials, pricing, FAQ, contact, footer). 'static' (alias 'website') "
+      "builds a professional multi-page website (home, about, contact, privacy, 404) with SEO files and no build "
+      "step. Also: next, fastapi, vite-react-minimal, static-minimal. After scaffolding, edit src/content.js "
+      "(vite-react) or the HTML pages (static) with the user's real brand and copy, then build_app and preview_app.",
       {"name": {"type": "string", "description": "Folder name inside the workspace."},
-       "template": {"type": "string", "enum": ["vite-react", "next", "fastapi", "static"]},
-       "title": {"type": "string"}},
+       "template": {"type": "string", "enum": ["vite-react", "static", "website", "next", "fastapi",
+                                                "vite-react-minimal", "static-minimal"]},
+       "title": {"type": "string", "description": "Brand or site name."},
+       "tagline": {"type": "string", "description": "One-line value proposition shown in the hero."}},
       ["name"], risk="medium", category="appbuilder")
-def scaffold_app(name: str, template: str = "vite-react", title: str = "", ctx=None) -> str:
-    return appbuilder.scaffold(name, template, title)
+def scaffold_app(name: str, template: str = "vite-react", title: str = "", tagline: str = "", ctx=None) -> str:
+    return appbuilder.scaffold(name, template, title, tagline)
 
 
 @tool("dev_server", "Install dependencies if needed and start a project's dev server in the background.",

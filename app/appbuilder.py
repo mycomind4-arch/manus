@@ -18,7 +18,7 @@ from . import sandbox
 from .config import cfg
 from .tools import _safe_path
 
-TEMPLATES = ("vite-react", "next", "fastapi", "static")
+TEMPLATES = ("vite-react", "vite-react-minimal", "next", "fastapi", "static", "static-minimal", "website")
 
 PACKAGE_JSON = {
     "name": "app",
@@ -112,7 +112,23 @@ def _write(path: Path, content: str) -> None:
     path.write_text(content)
 
 
-def scaffold(name: str, template: str = "vite-react", title: str = "") -> str:
+def _render(text: str, heading: str, tagline: str) -> str:
+    return (text.replace("__TITLE__", heading).replace("__TAGLINE__", tagline)
+                .replace("__YEAR__", str(time.gmtime().tm_year)))
+
+
+def _write_pro(root: Path, files: dict, heading: str, tagline: str) -> None:
+    for rel, content in files.items():
+        _write(root / rel, _render(content, heading, tagline))
+
+
+def scaffold(name: str, template: str = "vite-react", title: str = "", tagline: str = "") -> str:
+    """Create a project on disk.
+
+    ``vite-react`` and ``static`` (alias ``website``) produce a professional,
+    responsive, accessible multi-section site. The ``*-minimal`` variants keep the
+    bare starter for when you want a blank canvas.
+    """
     template = (template or "vite-react").lower()
     if template not in TEMPLATES:
         return f"ERROR: unknown template '{template}'. Use one of {', '.join(TEMPLATES)}."
@@ -121,6 +137,31 @@ def scaffold(name: str, template: str = "vite-react", title: str = "") -> str:
     if root.exists() and any(root.iterdir()):
         return f"ERROR: {safe} already exists and is not empty"
     heading = title or safe.replace("-", " ").title()
+    line = tagline or "Do your best work, faster"
+
+    if template == "vite-react":
+        from .site_templates import REACT_PACKAGE, REACT_SITE_FILES
+        package = dict(REACT_PACKAGE)
+        package["name"] = safe
+        _write_pro(root, REACT_SITE_FILES, heading, line)
+        _write(root / "package.json", json.dumps(package, indent=2) + "\n")
+        _write(root / ".gitignore", "node_modules\ndist\n.env\n")
+        _write(root / "README.md", f"# {heading}\n\n{line}.\n\nA Vite + React landing page. Copy lives in "
+                                   "`src/content.js`; sections are components in `src/components/`.\n\n"
+                                   "```bash\nnpm install\nnpm run dev      # http://localhost:5173\nnpm run build    # production build in dist/\n```\n")
+        return (f"scaffolded {safe}/ from vite-react (professional landing page: header, hero, metrics, features, "
+                f"testimonials, pricing, FAQ, contact, footer). Next: build_app(project='{safe}') then preview_app, "
+                f"or dev_server(project='{safe}').")
+
+    if template in ("static", "website"):
+        from .site_templates import STATIC_SITE_FILES
+        _write_pro(root, STATIC_SITE_FILES, heading, line)
+        _write(root / "README.md", f"# {heading}\n\n{line}.\n\nProfessional multi-page static site: home, about, contact, "
+                                   "privacy and 404. No build step. Open `index.html`.\n")
+        return (f"scaffolded {safe}/ as a professional static website (home, about, contact, privacy, 404, SEO, "
+                f"sitemap). preview_app(project='{safe}') or publish_site(path='{safe}', slug='{safe}') serves it.")
+
+    template = {"vite-react-minimal": "vite-react", "static-minimal": "static"}.get(template, template)
 
     if template in ("vite-react", "next"):
         package = dict(PACKAGE_JSON)
