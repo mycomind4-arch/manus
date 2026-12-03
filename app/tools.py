@@ -430,6 +430,7 @@ from . import (  # noqa: E402,F401
     tools_github,
     tools_jobs,
     tools_kimi,
+    tools_lab,
     tools_policy,
     tools_schedule,
     tools_v2,

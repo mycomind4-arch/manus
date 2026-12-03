@@ -269,9 +269,13 @@ def main() -> int:
             check("file content reads", content["content"] == "original", content["content"][:40])
             saved = client.put("/api/files/content", json={"path": "keep.txt", "content": "edited"}).json()
             check("file content writes", saved["size"] == 6)
-            term = client.post("/api/terminal", json={"command": "echo from-terminal"}).json()
-            check("terminal runs", "from-terminal" in term["output"], str(term)[:120])
-            check("terminal refuses traversal-free cwd? n/a", term["exit"] == 0)
+            if cfg.shell_enabled:
+                term = client.post("/api/terminal", json={"command": "echo from-terminal"}).json()
+                check("terminal runs", "from-terminal" in term["output"], str(term)[:120])
+                check("terminal command exits cleanly", term["exit"] == 0)
+            else:
+                disabled = client.post("/api/terminal", json={"command": "echo must-not-run"})
+                check("terminal remains disabled", disabled.status_code == 403, str(disabled.json())[:120])
             snaps = client.get("/api/snapshots").json()
             check("snapshots endpoint", isinstance(snaps, list) and snaps)
             made_snap = client.post("/api/snapshots", json={"label": "api checkpoint"}).json()

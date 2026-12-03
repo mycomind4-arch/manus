@@ -445,3 +445,33 @@ marked successful only when a test outcome is explicitly recorded.
 - `evolution_record_outcome` records the result of a real test.
 - `evolution_dashboard` shows the backlog and learning history.
 - `evolution_update_status` defers or resumes work.
+
+
+## Research and Engineering Lab
+
+The Research and Engineering Lab combines durable missions, specialist reviews,
+shared experiment memory, a usefulness-ranked improvement queue and a local
+simulation workspace.
+
+- `lab_create_mission`, `lab_list_missions`, and `lab_update_mission` manage
+  long-running goals and their constraints.
+- `lab_add_work_item` records an improvement with explicit 1-5 scores for
+  impact, frequency, confidence, effort and risk. The queue ranks items using
+  `impact × frequency × confidence ÷ (effort × (1 + risk/5))`; the evidence
+  remains visible beside the score.
+- `lab_run_specialists` convenes four independent roles: research,
+  engineering, testing and security. Each receives read-only tools and its
+  report is saved both as a review and in shared Lab memory.
+- `lab_shared_memory_search` recalls specialist reports and experiment
+  outcomes across missions. `lab_record_lesson` stores a result in shared
+  memory and the local knowledge base.
+- `lab_create_simulation`, `lab_run_simulation` and
+  `lab_simulation_inspect` provide an isolated virtual filesystem. The
+  simulator supports declarative write, append and delete operations plus
+  exists, missing, contains and equals assertions. It does not execute code,
+  access host files, invoke a shell or use the network.
+
+The simulator is intentionally a rehearsal tool, not a container or a full
+operating-system emulator. Specialist reports are hypotheses until their
+evidence and tests are independently verified. No automatic installation,
+permission changes, publishing or deployment occurs.
