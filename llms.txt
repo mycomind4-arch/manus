@@ -1,0 +1,25 @@
+# LLM guidance — manus
+
+## Purpose and status
+Repository README duplicates Local Superagent documentation and points quickstart to `mycomind4-arch/lovable`. Verify actual tree/history to determine whether this is an independent copy or stale duplicate before development. Do not assume it has a separate product roadmap or unique implementation; prefer the canonical lovable repository unless source inspection proves otherwise.
+
+## First steps
+- Read `README.md`, relevant product/architecture/security docs, and third-party notices.
+- Inspect actual source, migrations, environment templates, package scripts, tests, and CI before modifying.
+- Separate local demo behavior, simulations, browser-only storage, optional services, and verified production integrations.
+
+## Development discipline
+1. Trace the workflow end to end and identify the authoritative data source.
+2. Make one focused change at a time and reuse existing components/packages.
+3. Preserve user consent, privacy boundaries, and data portability.
+4. Keep AI optional where the product promises deterministic/local processing; validate all AI outputs against source evidence.
+5. Run targeted tests, type checks, lint, and production build; report any unavailable checks.
+
+## Security and integrity
+- Never commit secrets or use service-role credentials in public frontend variables.
+- Treat uploaded files and model output as untrusted.
+- Do not claim legal, financial, accessibility, or compliance certification from automated checks alone.
+- Do not mark simulated checkout, demo auth, or local-only data as production integration.
+
+## Instruction precedence
+Follow project-specific `AGENTS.md`, architecture records, licenses, and source contracts. This file supplements rather than replaces them. If documentation conflicts with source, report the discrepancy and verify behavior.
